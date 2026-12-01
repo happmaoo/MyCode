@@ -30,7 +30,8 @@ import java.util.Locale;
  *  - 两套主题均自带 mimes/ 子目录，按扩展名精确匹配文件类型图标；缺失时回退该主题的
  *    粗分类位图，仍缺失再回退默认主题，最后用代码绘制的中性占位图兜底。
  * 主题注册表（名称/目录/说明）集中在此，Prefs 与设置页直接引用，避免多处维护。
- * APK 文件额外支持解析其自身的 application icon（异步解析 + 内存缓存，失败回退主题图标）。
+ * APK 文件额外支持解析其自身的 application icon（异步解析 + 内存缓存 + 磁盘缓存，
+ * 重启后从磁盘复用无需重复解析；APK 更新后 key 变化自动失效，失败回退主题图标）。
  */
 public final class IconFactory {
     private IconFactory() {}
@@ -440,6 +441,64 @@ public final class IconFactory {
     public static synchronized void putApk(String key, Bitmap b) {
         if (b == null) return;
         APK_CACHE.put(key, b);   // LruCache 自动按字节淘汰最久未用
+    }
+
+    // ==================== APK 图标磁盘缓存（重启后仍复用，避免每次重新解析 APK） ====================
+
+    /** APK 图标磁盘缓存目录：应用私有 cache 目录，卸载即清、系统存储紧张时也可回收。 */
+    private static java.io.File apkDiskDir() {
+        Context ctx = appCtx;
+        if (ctx == null) return null;
+        java.io.File d = new java.io.File(ctx.getCacheDir(), "apk_icons");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** 缓存 key（含路径/大小/修改时间/像素）转安全文件名：MD5 十六进制，避免路径中的 / 和特殊字符。 */
+    private static java.io.File apkDiskFile(String key) {
+        java.io.File d = apkDiskDir();
+        if (d == null) return null;
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+            byte[] bs = md.digest(key.getBytes("UTF-8"));
+            char[] hex = new char[bs.length * 2];
+            final char[] H = "0123456789abcdef".toCharArray();
+            for (int i = 0; i < bs.length; i++) {
+                hex[i * 2] = H[(bs[i] >> 4) & 0xf];
+                hex[i * 2 + 1] = H[bs[i] & 0xf];
+            }
+            return new java.io.File(d, new String(hex) + ".png");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 后台线程：磁盘缓存命中则直接解码返回（并回填内存），未命中返回 null 由调用方解析 APK。
+     *  同步方法仅保护内存缓存访问，磁盘 I/O 发生在调用方的后台线程，不阻塞 UI。 */
+    public static Bitmap apkFromDisk(String key) {
+        java.io.File f = apkDiskFile(key);
+        if (f == null || !f.exists()) return null;
+        try {
+            Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (b != null) putApk(key, b);
+            return b;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 后台线程：把解析出的 APK 图标位图写入磁盘缓存（PNG，无损）。失败静默忽略。 */
+    public static void apkToDisk(String key, Bitmap b) {
+        if (b == null) return;
+        java.io.File f = apkDiskFile(key);
+        if (f == null) return;
+        try {
+            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+            try { b.compress(Bitmap.CompressFormat.PNG, 100, os); }
+            finally { os.close(); }
+        } catch (Throwable t) {
+            try { if (f.exists()) f.delete(); } catch (Throwable ignored) {}
+        }
     }
 
     // ==================== 图片缩略图 ====================

@@ -27,6 +27,14 @@ public class ZoomImageView extends ImageView {
     private float lastX, lastY;
     private boolean dragging = false;
 
+    /** 左右快速滑动切换图片（未放大时生效）。 */
+    public interface OnSwipeListener {
+        void onSwipeNext();   // 左滑：下一张
+        void onSwipePrev();   // 右滑：上一张
+    }
+    private OnSwipeListener swipeListener;
+    public void setOnSwipeListener(OnSwipeListener l) { swipeListener = l; }
+
     public ZoomImageView(Context c) { super(c); init(c); }
     public ZoomImageView(Context c, AttributeSet a) { super(c, a); init(c); }
 
@@ -50,6 +58,18 @@ public class ZoomImageView extends ImageView {
                 matrix.postScale(target / scale, target / scale, e.getX(), e.getY());
                 clamp();
                 setImageMatrix(matrix);
+                return true;
+            }
+            @Override public boolean onFling(MotionEvent e1, MotionEvent e2,
+                                             float velocityX, float velocityY) {
+                // 仅在图片未放大（处于适应视图状态）时响应左右滑动；放大后滑动用于平移，避免冲突。
+                if (swipeListener == null || e1 == null || e2 == null) return false;
+                if (getScale() > minScale + 0.02f) return false;
+                float dx = e2.getX() - e1.getX();
+                float dy = e2.getY() - e1.getY();
+                if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5f) return false;
+                if (dx < 0) swipeListener.onSwipeNext();
+                else swipeListener.onSwipePrev();
                 return true;
             }
         });

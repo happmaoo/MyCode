@@ -279,13 +279,19 @@ public class RvFileAdapter extends RecyclerView.Adapter<RvFileAdapter.Holder> {
         synchronized (pending) { if (!pending.add(key)) return; }
         apkIo.execute(new Runnable() {
             public void run() {
-                final Bitmap b = IconFactory.loadApkIcon(path, px);
+                // 先查磁盘缓存：重启后不必重新解析 APK；未命中才真正解析并落盘
+                Bitmap b = IconFactory.apkFromDisk(key);
+                if (b == null) {
+                    b = IconFactory.loadApkIcon(path, px);
+                    if (b != null) IconFactory.apkToDisk(key, b);
+                }
+                final Bitmap result = b;
                 apkUi.post(new Runnable() {
                     public void run() {
                         synchronized (pending) { pending.remove(key); }
-                        if (b == null) { IconFactory.markApkFailed(key); return; }
-                        IconFactory.putApk(key, b);
-                        if (path.equals(iv.getTag())) iv.setImageBitmap(b);
+                        if (result == null) { IconFactory.markApkFailed(key); return; }
+                        IconFactory.putApk(key, result);
+                        if (path.equals(iv.getTag())) iv.setImageBitmap(result);
                     }
                 });
             }

@@ -21,6 +21,8 @@ import com.caverock.androidsvg.SVG;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
@@ -39,6 +41,10 @@ public class ImageViewerActivity extends Activity {
     private android.widget.TextView status;
     private String path;
     private String name;
+
+    // 左右滑动切换：当前目录的图片路径列表（已排序）与当前下标
+    private ArrayList<String> imageList = new ArrayList<String>();
+    private int imageIndex = -1;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -77,18 +83,106 @@ public class ImageViewerActivity extends Activity {
         img = new ZoomImageView(this);
         img.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        img.setOnSwipeListener(new ZoomImageView.OnSwipeListener() {
+            public void onSwipeNext() { switchImage(1); }
+            public void onSwipePrev() { switchImage(-1); }
+        });
         root.addView(img);
 
         setContentView(root);
+        scanImages();   // 扫描当前目录图片，供左右滑动切换
         load();
     }
 
+    /** 允许滑动切换的图片扩展名（与查看器可预览范围一致）。 */
+    private static final String[] VIEWABLE_EXT = {
+            "jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "svgz"
+    };
+
+    private static boolean isViewable(String p) {
+        if (p == null) return false;
+        String s = p.toLowerCase(Locale.US);
+        for (String e : VIEWABLE_EXT) if (s.endsWith("." + e)) return true;
+        return false;
+    }
+
+    /** 扫描当前图片所在目录，收集可预览图片路径并排序，定位当前图片下标。
+     *  普通目录用 File 列举；Root 私有目录（普通进程看不到）用 su -mm ls 回退。 */
+    private void scanImages() {
+        imageList.clear();
+        imageIndex = -1;
+        if (path == null) return;
+        int slash = path.lastIndexOf('/');
+        String dir = slash > 0 ? path.substring(0, slash) : "/";
+        ArrayList<String> names = new ArrayList<String>();
+
+        File d = new File(dir);
+        File[] files = d.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile() && isViewable(f.getName())) names.add(f.getName());
+            }
+        }
+        // Root 私有目录：普通进程列不出，回退 su -mm ls -1
+        if (names.isEmpty()) {
+            String[] listed = suListDir(dir);
+            if (listed != null) {
+                for (String n : listed) if (isViewable(n)) names.add(n);
+            }
+        }
+        Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        for (String n : names) {
+            imageList.add(dir.equals("/") ? "/" + n : dir + "/" + n);
+        }
+        // 当前图片即使不在列举结果里（如 root 目录列举失败）也保留，保证至少能显示自身
+        if (!imageList.contains(path)) imageList.add(path);
+        Collections.sort(imageList, String.CASE_INSENSITIVE_ORDER);
+        imageIndex = imageList.indexOf(path);
+    }
+
+    /** 用 su（优先 -mm）列目录文件名，每行一个；失败返回 null。 */
+    private String[] suListDir(String dir) {
+        try {
+            String q = "'" + dir.replace("'", "'\\''") + "'";
+            Process pr = execSu("ls -1 " + q);
+            InputStream is = pr.getInputStream();
+            java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(is));
+            ArrayList<String> out = new ArrayList<String>();
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty()) out.add(line);
+            }
+            br.close();
+            pr.destroy();
+            return out.toArray(new String[0]);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 切换到上/下一张图片（到边界则停住，不循环），复用同一套解码/Root 回退逻辑。 */
+    private void switchImage(int delta) {
+        if (imageList.isEmpty()) return;
+        int next = imageIndex + delta;
+        if (next < 0 || next >= imageList.size()) return;
+        imageIndex = next;
+        path = imageList.get(next);
+        name = path.substring(path.lastIndexOf('/') + 1);
+        load();
+    }
+
+    /** 每次 load 递增，异步 SVG 渲染回调据此判断是否已被滑动切换淘汰，避免旧图覆盖新图。 */
+    private int loadGeneration = 0;
+
     private void load() {
         if (path == null) { status.setText("未指定图片路径"); return; }
+        final int gen = ++loadGeneration;
         // SVG / SVGZ 是 XML 文本，BitmapFactory 无法解码，单独走矢量渲染分支。
         if (isSvgPath(path)) {
             status.setText(name + " [SVG] 渲染中…");
-            loadSvg();
+            loadSvg(gen);
             return;
         }
         // 先用 inJustDecodeBounds 取尺寸与格式（不解码全图，省内存）
@@ -114,7 +208,7 @@ public class ImageViewerActivity extends Activity {
     }
 
     /** SVG / SVGZ 走这里：AndroidSVG 解析后渲染成位图（长边 800px），复用位图查看路径。 */
-    private void loadSvg() {
+    private void loadSvg(final int gen) {
         final boolean gzip = isSvgz(path);
         SVG svg = null;
 
@@ -150,14 +244,17 @@ public class ImageViewerActivity extends Activity {
                 }
                 if (rendered == null) {
                     runOnUiThread(new Runnable() {
-                        public void run() { if (!isFinishing()) status.setText("SVG 渲染失败"); }
+                        public void run() {
+                            if (isFinishing() || gen != loadGeneration) return;
+                            status.setText("SVG 渲染失败");
+                        }
                     });
                     return;
                 }
                 final Bitmap b = rendered;
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        if (isFinishing()) return;
+                        if (isFinishing() || gen != loadGeneration) return;
                         status.setText(info);
                         img.setBitmap(b, true);   // SVG 位图允许初始放大铺满视图（居中适应）
                     }
