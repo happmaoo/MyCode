@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 蓝牙符号，白色描边，用于通知栏小图标 -->
+    <path
+        android:pathData="M12,3 L12,21 M12,3 L18,9 L12,15 M12,21 L18,15 L12,9 M6,9 L12,15 M6,15 L12,9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

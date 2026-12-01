@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 MyBtCam 一致的亮色风格：浅灰 ActionBar + 蓝色按钮 -->
+    <color name="bar_bg">#F5F6F7</color>
+    <color name="bar_bg_dark">#E4E6E8</color>
+    <color name="accent">#1976D2</color>
+    <color name="accent_dark">#1565C0</color>
+    <color name="text_primary">#1F2124</color>
+    <color name="text_secondary">#6B7077</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="divider">#E0E2E5</color>
+    <color name="disconnect">#D32F2F</color>
+</resources>

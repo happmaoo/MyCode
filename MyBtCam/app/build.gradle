@@ -1,0 +1,50 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.myapp.btcam'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.myapp.btcam"
+        minSdk 25          // 安卓 7.1
+        targetSdk 28
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    signingConfigs {
+        // release 用项目自带的固定 keystore 签名（Android 公开默认 debug 密钥）。
+        // 与原 MyBtCamS / MyBtCamC 用的是同一份密钥；注意这是新包名 com.myapp.btcam，
+        // 属于新装 APP（不能覆盖旧包），但每次重新编译本包可直接覆盖安装。
+        release {
+            storeFile file('../signing/release.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        // targetSdk 28 是刻意的：Android 7.1 需要后台 startActivity 拉起服务端界面，
+        // 且蓝牙沿用安装时授予的普通权限。
+        disable 'ExpiredTargetSdkVersion'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+}

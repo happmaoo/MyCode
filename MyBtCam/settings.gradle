@@ -13,7 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyBtCam"
-include ':common'
-include ':server'
-include ':client'
+rootProject.name = "MyBtCamUnified"
+include ':app'

@@ -1,0 +1,30 @@
+// 根工程：MyBtShare（经典蓝牙 SPP 文件互传，单 APP 同时可发可收，免配对）
+//
+// 每次构建自动生成「不一样」的版本号，便于覆盖安装后确认装的是哪一版：
+//   versionCode = 构建时刻的 Unix 秒（单调递增，2038 年前 int 不溢出）
+//   versionName = 1.0.<构建时间戳，北京时间>
+// 需要固定版本（正式发布）时，把下面两行改成常量即可。
+def buildNow = System.currentTimeMillis()
+ext.appVersionCode = (int) (buildNow / 1000L)
+ext.appVersionName = '1.0.' + new Date(buildNow).format('yyyyMMdd-HHmmss', TimeZone.getTimeZone('Asia/Shanghai'))
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.5.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}

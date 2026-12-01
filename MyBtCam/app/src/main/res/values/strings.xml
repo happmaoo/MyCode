@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 合并版统一名称 -->
+    <string name="app_name">MyBtCam</string>
+    <string name="title_settings">设置</string>
+    <string name="action_settings">设置</string>
+
+    <!-- 角色切换（合并版新增） -->
+    <string name="role_section">当前角色</string>
+    <string name="role_client_name">客户端</string>
+    <string name="role_server_name">服务端</string>
+    <string name="role_client">客户端（观看画面）</string>
+    <string name="role_server">服务端（摄像头推流）</string>
+    <string name="role_client_hint">连接对方、接收并显示画面</string>
+    <string name="role_server_hint">开启摄像头、等待对方连接并推流</string>
+    <string name="role_desc">一个 APP 两种角色：在这里切换后，标题栏会显示当前角色，下面的设置项也会跟着变；返回主界面即按新角色加载。</string>
+    <string name="settings_role_client">以下为「客户端」设置</string>
+    <string name="settings_role_server">以下为「服务端」设置</string>
+
+    <!-- ===== 原客户端（MyBtCamC）===== -->
+    <string name="action_fullscreen">全屏</string>
+    <string name="enter_fullscreen">全屏</string>
+    <string name="exit_fullscreen">退出全屏</string>
+
+    <string name="btn_connect">连接</string>
+    <string name="status_idle">未连接</string>
+    <string name="btn_disconnect">断开</string>
+    <string name="btn_cancel">取消连接</string>
+
+    <string name="label_resolution">分辨率</string>
+    <string name="label_bitrate">码率</string>
+    <string name="res_640">640x480</string>
+    <string name="res_320">320x240</string>
+    <string name="auto_bitrate">链路拥塞时自动降码率（流畅优先）</string>
+
+    <string-array name="bitrate_entries">
+        <item>1 Mbps</item>
+        <item>500 Kbps</item>
+        <item>300 Kbps</item>
+        <item>200 Kbps</item>
+        <item>100 Kbps</item>
+    </string-array>
+
+    <string name="settings_connection">连接</string>
+    <string name="server_mac">服务端蓝牙地址</string>
+    <string name="server_mac_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="server_mac_desc">填写服务端蓝牙地址即可免配对直连；也可扫描附近设备选择（扫描前需先在服务端「设置 → 允许被扫描发现」点一下）。地址可在服务端的「系统设置 → 关于手机 → 蓝牙地址」查看。</string>
+    <string name="pick_device">扫描附近设备选择（免配对）</string>
+    <string name="auto_connect">打开 APP 自动连接</string>
+    <string name="auto_connect_desc">进入主界面后自动连上这个地址并开始接收画面</string>
+
+    <string name="settings_defaults">默认推流参数</string>
+    <string name="defaults_desc">连接成功后会把这个组合发给服务端；主界面也可以随时切换。</string>
+
+    <string name="save">保存</string>
+    <string name="auto_reconnect">断开后自动连接（最多 10 次）</string>
+    <string name="auto_reconnect_desc">链路断开或连接失败后自动重试；连续成功连接一次后次数清零，用户主动点断开时不重连。</string>
+
+    <!-- ===== 原服务端（MyBtCamS）===== -->
+    <string name="state_title">服务状态</string>
+    <string name="state_hint">客户端通过经典蓝牙 SPP 连上后会直接开始推流，本界面可以一直留在后台。</string>
+    <string name="btn_start">启动监听</string>
+    <string name="btn_stop">停止监听</string>
+
+    <string name="settings_run">运行</string>
+    <string name="settings_camera">摄像头</string>
+    <string name="settings_frame">画面</string>
+    <string name="settings_system">系统</string>
+
+    <string name="auto_start">开机自动运行</string>
+    <string name="auto_start_desc">开机后在后台自动开始 SPP 监听（仅「服务端」角色生效；需要先手动打开过一次 APP）</string>
+    <string name="open_ui">客户端连接时显示本界面</string>
+    <string name="open_ui_desc">推流本身不依赖界面，关掉后完全可在后台静默运行</string>
+
+    <string name="camera_auto">自动（优先后置）</string>
+    <string name="camera_back">后置</string>
+    <string name="camera_front">前置</string>
+
+    <string name="rotation_auto">自动（跟随摄像头方向，推荐）</string>
+    <string name="rotation_0">0°（横屏正常）</string>
+    <string name="rotation_90">90°</string>
+    <string name="rotation_180">180°</string>
+    <string name="rotation_270">270°</string>
+    <string name="rotation_desc">默认「自动」：按摄像头传感器方向摆正画面，竖着拿手机时推流就是竖图，客户端会铺满屏幕。画面方向不对时再手动选角度。</string>
+
+    <string name="battery">忽略电池优化</string>
+    <string name="battery_desc">避免系统休眠时杀掉后台监听服务</string>
+    <string name="bluetooth_settings">打开系统蓝牙设置</string>
+    <string name="discoverable">允许被扫描发现</string>
+    <string name="discoverable_desc">客户端点「扫描附近设备」之前，先在这里点一下，让本机蓝牙进入可被发现状态（约 5 分钟）。只用于让客户端找到 MAC，连接本身仍是免配对直连；拿到 MAC 后无需再保持可被发现。</string>
+
+    <string name="permission_camera_need">需要相机权限才能推流</string>
+</resources>

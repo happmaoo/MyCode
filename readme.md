@@ -36,6 +36,12 @@ MIUI的亮度调节不好用，于是就自己写一个，目前很不错。
 ble速度有限，玩玩还是不错的
 [MyBleCam](MyBleCam)
 
+## MyBtShare 蓝牙传输文件
+不用配对即可在两台安卓手机之间传输文件
+createInsecureRfcommSocketToServiceRecord
+是 Android 蓝牙 API 中的一个方法，用于创建一个不要求身份验证的 RFCOMM 套接字，以便向远程设备发起连接。不用蓝牙配对。
+[MyBtShare](MyBtShare)
+
 ## MyBtCam 蓝牙摄像头
 经典蓝牙协议，支持摄像头切换，开机自启动，分辨率，码率调整。
 [MyBtCam](MyBtCam)

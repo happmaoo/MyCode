@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyBtShare</string>
+    <string name="title_settings">设置</string>
+    <string name="action_settings">设置</string>
+    <string name="action_clear_log">清空日志</string>
+    <string name="action_exit">退出</string>
+
+    <string name="status_idle">未连接</string>
+    <string name="status_listening">正在监听，等待连接</string>
+    <string name="btn_connect">连接</string>
+    <string name="btn_disconnect">断开</string>
+    <string name="btn_scan">扫描设备</string>
+    <string name="btn_discoverable">可被发现</string>
+    <string name="btn_pick_file">选择文件发送</string>
+    <string name="btn_pick_folder">发送文件夹</string>
+    <string name="pick_folder_failed">无法打开文件夹选择器</string>
+    <string name="label_log">日志</string>
+    <string name="progress_idle">就绪</string>
+
+    <string name="settings_connection">连接</string>
+    <string name="peer_mac">对端蓝牙地址</string>
+    <string name="peer_mac_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="peer_mac_desc">免配对直连：填对端蓝牙地址，或扫描附近设备选择。两台手机都装本 APP，一端连接、另一端自动接收。地址可在对端「系统设置 → 关于手机 → 蓝牙地址」查看。</string>
+    <string name="pick_device">扫描附近设备选择（免配对）</string>
+    <string name="auto_connect">打开 APP 自动连接</string>
+    <string name="auto_connect_desc">启动后自动连接上面填写的地址；开机自启时也会自动连。</string>
+    <string name="keep_connected_after_send">发送完毕后保持连接</string>
+    <string name="keep_connected_after_send_desc">默认不勾选：一批文件全部发完且没有排队文件后，自动断开蓝牙连接，并通知对端不要重连。勾选后发完仍保持连接，可继续互发，需手动点「断开」。</string>
+
+    <string name="settings_system">系统</string>
+    <string name="auto_start">开机自动启动</string>
+    <string name="auto_start_desc">开机后自动在后台启动蓝牙监听服务，并按需自动连接对端。</string>
+    <string name="foreground_service">前台服务（常驻通知）</string>
+    <string name="foreground_service_desc">默认开启：前台服务 + 常驻通知，熄屏后台稳定收发。关闭后空闲时没有常驻通知、服务为普通后台服务；但一旦开始发送或接收，会临时启用前台服务（常驻进度通知）保证后台传输不被中断，传输完成后立即关闭前台服务、降级为普通后台服务，并留下一条可滑动清除的结果通知（不会自动消失，需手动移除）。切换后立即生效，无需重启。</string>
+    <string name="discoverable">允许被扫描发现</string>
+    <string name="discoverable_desc">对端点「扫描设备」之前，本机要先点一下进入可被发现状态（约 5 分钟）。只用于让对端找到 MAC，连接本身是免配对直连。</string>
+    <string name="receive_dir">接收目录</string>
+    <string name="receive_dir_desc">内置存储/Download/mybtshare；发送文件夹时按原目录结构落盘，同名文件自动加序号，不会覆盖。</string>
+    <string name="save">保存</string>
+
+    <!-- 已保存设备 / 别名 / 多设备选择 -->
+    <string name="saved_devices">已保存设备</string>
+    <string name="saved_devices_desc">连接成功后自动记录对方蓝牙地址；点某台设备设为默认连接目标，点「改名」可设置别名。地址相同不会重复添加。</string>
+    <string name="saved_devices_empty">暂无已保存设备，连接成功后会自动出现在这里</string>
+    <string name="device_default_tag">· 默认</string>
+    <string name="rename">改名</string>
+    <string name="delete">删除</string>
+    <string name="rename_title">设置别名</string>
+    <string name="rename_hint">留空则显示设备名或蓝牙地址</string>
+    <string name="delete_title">删除设备</string>
+    <string name="set_default_toast">已设为默认连接目标：</string>
+    <string name="choose_device">选择要连接的设备</string>
+    <string name="choose_scan_new">扫描新设备</string>
+    <string name="choose_current">· 当前默认</string>
+    <string name="cancel">取消</string>
+</resources>

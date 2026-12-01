@@ -1,0 +1,49 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.myapp.mybtshare'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.myapp.mybtshare"
+        minSdk 25          // Android 7.1
+        // targetSdk 28：沿用安装时授予的普通蓝牙权限 + legacy 外部存储，
+        // 这样可以直接写「内置存储/Download/mybtshare」，无需 SAF/分区存储适配。
+        targetSdk 28
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    signingConfigs {
+        // release 用项目自带的固定 keystore 签名（Android 公开默认 debug 密钥）。
+        // 固定签名保证多次交付的包可以直接覆盖安装；正式上架请换成自己的密钥。
+        release {
+            storeFile file('../signing/release.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        disable 'ExpiredTargetSdkVersion'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+}

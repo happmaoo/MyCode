@@ -1,5 +1,14 @@
-// 根工程：MyBtCam（经典蓝牙 SPP 摄像头传视频）
-// 包含 common（协议库）、server（MyBtCamS）、client（MyBtCamC）
+// MyBtCamUnified：把原来的 MyBtCamS（服务端/摄像头）与 MyBtCamC（客户端/观看）
+// 合并成一个 APP。角色在「设置 → 当前角色」里切换，标题栏显示当前角色。
+// 单 module（app），原两端代码各自保留在 com.myapp.btcams / com.myapp.btcamc 子包里，
+// 协议库放在 com.myapp.btcam.common，胶水层（角色/主界面/设置页）放在 com.myapp.btcam。
+
+// 每次构建自动生成「不一样」的版本号，覆盖安装后一眼能确认装的是哪一版：
+//   versionCode = 构建时刻的 Unix 秒 —— 单调递增
+//   versionName = 1.0.<构建时间戳>（北京时间）
+def buildNow = System.currentTimeMillis()
+ext.appVersionCode = (int) (buildNow / 1000L)
+ext.appVersionName = '1.0.' + new Date(buildNow).format('yyyyMMdd-HHmmss', TimeZone.getTimeZone('Asia/Shanghai'))
 
 buildscript {
     repositories {

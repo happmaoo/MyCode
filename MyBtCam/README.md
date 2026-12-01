@@ -1,91 +1,128 @@
-# MyBtCam：经典蓝牙 SPP 摄像头传视频（服务端 + 客户端）
+# MyBtCam（合并版）：一个 APP 两种角色
 
-两个独立 APK，通过经典蓝牙 SPP（RFCOMM）传 H.264 实时画面：
+把原来的 **MyBtCamS（服务端 / 摄像头推流）** 和 **MyBtCamC（客户端 / 观看画面）**
+合并成 **一个 APP**：
 
-| APP | 包名 | 角色 |
+| 项目 | 合并版 | 原来两个 APK |
 |---|---|---|
-| MyBtCamS | `com.myapp.btcams` | 服务端：被拍的那台手机，开摄像头推流 |
-| MyBtCamC | `com.myapp.btcamc` | 客户端：看画面的那台手机，负责解码显示 |
+| 包名 | `com.myapp.btcam` | `com.myapp.btcams` / `com.myapp.btcamc` |
+| APK | `MyBtCamUnified-release.apk`（一个） | `MyBtCamS-release.apk` + `MyBtCamC-release.apk` |
+| 角色 | 设置页里切换 | 装哪个 APK 就是哪个角色 |
 
-- 最低兼容 Android 7.1（minSdk 25）
-- 主题：Material Light + 亮色 ActionBar（浅灰底 / 深色标题 / 深色三点菜单，菜单弹出无动画）
-- 设置页为独立 Activity，设置即时保存
-- 已编译好的 APK：`apk/MyBtCamS-debug.apk`、`apk/MyBtCamC-debug.apk`
+两台手机都装**同一个** APK，各自在「设置 → 当前角色」里选好角色即可，不用再区分装哪个包。
+
+- **标题栏显示当前角色**：主界面标题为 `MyBtCam · 客户端` / `MyBtCam · 服务端`，副标题是该角色的用途说明。
+- **设置页切换角色**：顶部「当前角色」单选，下面**按角色显示不同的设置项**（客户端项 / 服务端项二选一显示）。
+- 最低兼容 Android 7.1（minSdk 25），insecure RFCOMM 免配对，**协议与旧版完全一致**（同一个 `SPP_UUID`），
+  所以合并版与旧版 MyBtCamS / MyBtCamC 也能互通。
 
 ---
 
-## 一、你问的「客户端怎么让服务端开始推流」
+## 一、两种角色与界面
 
-结论：**不需要 root，也不需要额外广播，服务端跑一个前台 Service 就够了。**
+| 角色 | 主界面 | 设置项（该角色下才显示） |
+|---|---|---|
+| **客户端（观看画面）** | 视频 Surface + 分辨率 / 码率 + 连接按钮 + 全屏菜单 | 服务端蓝牙地址（手填或扫描附近免配对设备）、打开 APP 自动连接、断开后自动连接、默认分辨率、默认码率、拥塞自动降码率 |
+| **服务端（摄像头推流）** | 服务状态 + 启动/停止监听 + 连接状态 | 开机自动运行、客户端连接时显示本界面、默认摄像头、画面旋转、允许被扫描发现、忽略电池优化、系统蓝牙设置 |
 
-原因：跨设备没法发 Android 广播，两台手机之间唯一的通道就是蓝牙 socket。所以方案是：
+切换角色时立即切换设置项可见性，并**停掉旧角色残留的 SPP 监听服务**；返回主界面时主界面检测到角色变化会
+`recreate()` 按新角色重新加载布局与逻辑（旧的客户端连接会话也会在 `onDestroy()` 里 stop 掉）。
 
-1. 服务端 APP 启动一个**常驻前台 Service**（`SppService`），里面 `listenUsingRfcommWithServiceRecord` 监听 SPP。
-2. 客户端 `connect()` 成功后立刻发一条 `HELLO`（里面带分辨率/码率）。
-3. 服务端在**Service 进程内**直接打开 Camera2 + MediaCodec 开始编码，**完全不依赖 Activity 是否在前台**。这就是「自动运行命令开摄像头」的等价实现，而且比 `am start` 稳。
-4. 如果希望把服务端主界面也点亮（设置里可关），服务端收到 HELLO 后尝试 `startActivity`（Android 7.1 允许 Service 后台启动 Activity）。
-5. 只有一种情况才需要 root：某些 ROM 会「调用成功但界面不显示」。代码在 1.2 秒后用 `MainActivity.sVisible` 检查一次，没显示就退回
-   `su -c am start -n com.myapp.btcams/.MainActivity`。
-
-所以 root 在这里只是**兜底点亮界面**，推流链路本身不依赖它。
-另外 root 还能帮你把服务端 APP 拉起（如果被系统杀掉），但那是保活问题，见「保活」一节。
+两端设置分别存在 `btcamc` / `btcams` 两份 SharedPreferences，角色本身存在 `btcam_role`，
+**切回某个角色时它原来的设置都还在**。
 
 ---
 
 ## 二、目录结构
 
 ```
-MyBtCam/
-├── settings.gradle / build.gradle / gradle.properties
-├── common/            协议库（两个 APP 共用）
-│   └── BtCamProtocol.java
-├── server/            MyBtCamS
-│   └── SppService.java          前台监听服务 + 会话
-│   └── stream/StreamEngine.java Camera2 → GL → MediaCodec
-│   └── stream/SppWriter.java    单写线程 + 丢帧策略
-│   └── stream/EglCore.java      最小 EGL 封装
-│   └── MainActivity / SettingsActivity / BootReceiver / Prefs / RootShell
-├── client/            MyBtCamC
-│   └── ClientSession.java       连接 + 解码 + 丢帧重同步
-│   └── MainActivity / SettingsActivity / Prefs / AspectSurfaceView
-└── apk/               编译产物
+MyBtCamUnified/
+├── settings.gradle / build.gradle / gradle.properties / local.properties
+├── signing/            release 签名密钥（与原 MyBtCam 同一份）
+├── gradle/wrapper/  gradlew
+└── app/
+    └── src/main/
+        ├── AndroidManifest.xml        权限并集；camera feature required=false
+        ├── java/com/myapp/
+        │   ├── btcam/                 胶水层（合并版新增）
+        │   │   ├── MainActivity.java      唯一主界面：按角色加载界面、标题栏显示角色
+        │   │   ├── SettingsActivity.java 统一设置页：角色切换 + 分角色设置项
+        │   │   ├── RolePrefs.java         当前角色偏好
+        │   │   └── common/BtCamProtocol.java  SPP 协议（原 common 模块）
+        │   ├── btcamc/                原客户端代码（ClientSession / AspectSurfaceView / Prefs）
+        │   └── btcams/                原服务端代码（SppService / BootReceiver / RootShell /
+        │                              ProbeActivity / Prefs / stream/*）
+        └── res/
+            ├── layout/activity_client.xml   原客户端主界面
+            ├── layout/activity_server.xml   原服务端主界面
+            ├── layout/activity_settings.xml 统一设置页（角色区 + 两个分组容器）
+            ├── menu/menu_client.xml / menu_server.xml
+            └── values/strings.xml / styles.xml / colors.xml（两端合并）
 ```
+
+保留两端原有 Java 子包，是为了**不改动蓝牙协议、编解码与 Camera2 推流代码**，只做「外壳合并」。
+
+---
 
 ## 三、编译
 
-用 Android Studio 直接打开 `MyBtCam` 根目录，Sync 后：
+用 Android Studio 打开 `MyBtCamUnified` 根目录，Sync 后：
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-产物：
+产物：`app/build/outputs/apk/release/app-release.apk`（交付时重命名为 `MyBtCamUnified-release.apk`）。
 
-```
-server/build/outputs/apk/debug/server-debug.apk
-client/build/outputs/apk/debug/client-debug.apk
-```
+工程使用 AGP 8.5.2 / Gradle 8.9 wrapper（本地用 8.14.2 编译通过）/ compileSdk 34 / JDK 17。
 
-工程使用 AGP 8.5.2 / Gradle 8.9 / compileSdk 34 / JDK 17，Android Studio Koala 及以上可直接打开。
-换成本机 SDK 路径时，Studio 会自动生成 `local.properties`。
+**签名**：release 用项目自带 `signing/release.keystore`（Android 公开默认 debug 密钥，密码 `android` /
+alias `androiddebugkey`），与原 MyBtCamS / MyBtCamC **同一份密钥、签名指纹一致**。
+但注意合并版是**新包名** `com.myapp.btcam`，属于**新装 APP**，不能覆盖旧的两个包；
+每次重新编译本包仍可直接覆盖安装。正式上架请换成自己的 keystore（换签名后旧版需先卸载）。
+
+**版本号**：根 `build.gradle` 每次构建自动生成，`versionCode` = 构建时刻 Unix 秒（单调递增），
+`versionName` = `1.0.<yyyyMMdd-HHmmss>`（北京时间），所以每次编译版本号都不一样，
+可在「应用信息」里确认装的是哪一版。
 
 ---
 
-## 四、使用步骤
+## 四、使用步骤（免配对）
 
-1. 两台手机先在**系统蓝牙设置里手动配对**（服务端可被发现即可，配对后不需要保持可发现）。
-2. 服务端装 MyBtCamS，打开 APP → 授予相机权限 → 点「启动监听」。
-   - 需要开机自启就在设置里打开「开机自动运行」（首次仍需手动启动一次 APP）。
-3. 客户端装 MyBtCamC → 设置页 → 「从已配对设备选择」挑服务端 → 保存；
-   顺便设好默认分辨率和码率，需要的话打开「打开 APP 自动连接」。
-4. 回主界面点「连接」——按钮会变成「取消连接」（连接中）/「断开」（已连接，红色）；
-   连上后服务端会自动开摄像头，画面出现在客户端；
-   主界面可随时切 640x480 / 320x240，码率用下拉框选 1 Mbps / 500 / 300 / 200 / 100 Kbps，服务端会重建编码器（不用重连）。
-5. 右上角三点菜单里可以进设置、切全屏；全屏时点一下画面或按返回键退出全屏。
+> 蓝牙连接为 insecure RFCOMM，两台手机无需在系统设置里配对即可直连。
+> 服务端 `listenUsingInsecureRfcommWithServiceRecord` 监听，客户端
+> `createInsecureRfcommSocketToServiceRecord` 连接，两端必须一致。
+
+1. 两台手机都装 `MyBtCamUnified-release.apk`，都打开蓝牙。
+2. **被拍的那台**：打开 APP → 设置 → 当前角色选「**服务端（摄像头推流）**」→ 返回主界面 →
+   授予相机权限 → 点「启动监听」。
+   - 若打算用客户端扫描找本机：先在服务端「设置 → 允许被扫描发现」点一下（约 5 分钟有效）。
+3. **看画面的那台**：设置 → 当前角色保持默认「**客户端（观看画面）**」→
+   填服务端蓝牙地址（或点「扫描附近设备选择」）→ 设好默认分辨率/码率 → 点保存返回主界面 → 点「连接」。
+4. 连上后服务端自动开摄像头推流，客户端出画面；客户端可随时切 640x480 / 320x240、码率、
+   三点菜单进设置或切全屏。
+
+**权限说明**：扫描附近设备时 Android 12+ 需 `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`
+（`BLUETOOTH_SCAN` 已声明 `neverForLocation`，不需要定位权限/定位开关）；Android 6~11 需定位权限且
+打开定位开关。扫描失败会弹诊断对话框。不想授权就直接手填 MAC，完全不受影响。
+客户端角色的设备可能没有摄像头，因此 Manifest 里 `camera.any` 是 `required=false`。
 
 ---
 
-## 五、协议（9 字节头 + payload）
+## 五、角色感知相关的实现点
+
+- `SppService.onCreate()`：先 `startForeground`（满足 Android 8+ 的 5 秒规则），若当前不是服务端角色则
+  `stopSelf()` 收尾，避免后台残留监听 / 占相机权限。
+- `BootReceiver`：仅当「服务端角色 + 开机自动运行」都满足时才自启服务，客户端设备开机不会起服务。
+- `SppService.launchUi()` / 通知点击：拉起的是**统一主界面** `com.myapp.btcam.MainActivity`，
+  并且只有服务端角色才会拉界面。
+- `RootShell` 的 root 兜底命令改为 `am start -n com.myapp.btcam/.MainActivity`。
+- 通知标题改为 `MyBtCam（服务端）`；`BtCamProtocol.SERVICE_NAME` 仍保留 `MyBtCamS`（SDP 记录名，
+  保持不变以兼容旧版，连接匹配靠的是 `SPP_UUID` 而不是这个名字）。
+
+---
+
+## 六、协议 / 编码 / 带宽（沿用原项目，未改动）
 
 ```
 magic(2)=0xB7C1 | version(1) | type(1) | flags(1) | payloadLength(4)
@@ -93,61 +130,28 @@ magic(2)=0xB7C1 | version(1) | type(1) | flags(1) | payloadLength(4)
 
 | type | 方向 | 内容 |
 |---|---|---|
-| 1 HELLO | C→S | 宽(2) 高(2) 码率(4) 摄像头(1) 方向(1) 保留(2) |
-| 2 HELLO_ACK | S→C | 结果(1) + 原因文本 |
-| 3 CONFIG | S→C | 宽(2) 高(2) spsLen(2) ppsLen(2) + SPS + PPS |
-| 4 VIDEO | S→C | seq(4) + H.264 Annex-B 数据，flags bit0 = IDR |
-| 5 STOP | C→S | 停止推流但保持连接 |
-| 6/7 PING/PONG | 双向 | 3 秒心跳 |
-| 8 PARAM | C→S | 运行中改参数（payload 同 HELLO） |
-| 9 STATUS | S→C | 状态/错误文本 |
+| 1 HELLO / 8 PARAM | C→S | 宽高 / 码率 / 摄像头 / 方向 |
+| 2 ACK / 3 CONFIG / 4 VIDEO / 9 STATUS | S→C | 应答 / SPS+PPS / H.264 帧 / 状态 |
+| 5 STOP / 6 PING / 7 PONG / 10 IDR_REQ | 双向 | 停流 / 心跳 / 关键帧请求 |
 
-**seq 是丢帧不乱码的关键**：服务端对每一次编码输出分配连续 seq（不管这帧发没发出去）。
-客户端发现 seq 断裂 → 说明中间被丢了 → 清空本地队列、等下一个 IDR 再喂解码器。
-只丢 P 帧不丢 IDR，才能避免参考链断裂导致的一整段花屏。
+- 服务端：Camera2 + YUV 直通 → 按传感器方向旋转 → MediaCodec H.264（15fps，I 帧 1 秒），
+  `PARTIAL_WAKE_LOCK`，前台服务常驻通知。
+- 客户端：MediaCodec 解码到 `AspectSurfaceView`，seq 断裂即等 IDR 重新同步（丢帧不花屏），
+  队列 6 帧、流畅度优先。
+- 经典蓝牙 SPP 实际吞吐通常 1 Mbps 上下，推荐 500/300/200 Kbps，弱链路用 320x240 + 100 Kbps。
+
+## 七、可改的地方
+
+- 角色偏好默认值：`RolePrefs.getRole()` 的 `ROLE_CLIENT`（默认客户端）。
+- SPP UUID：`app/src/main/java/com/myapp/btcam/common/BtCamProtocol.java` 的 `SPP_UUID`。
+- 可被发现时长：统一 `SettingsActivity` 的 `DISCOVERABLE_SECONDS`（当前 300 秒）。
+- 帧率：`StreamEngine.FRAME_RATE`（默认 15）。
 
 ---
 
-## 六、服务端实现要点
+## 八、真机联调提示
 
-- **Camera2 + YUV 直通（当前方案，不再走 GL）**：`ImageReader(YUV_420_888)` 直接按目标尺寸出图
-  （320x240 档相机就出 320x240，640x480 档就出 640x480，相机自己保证宽高比例），
-  Java 侧转成 NV21 → 按传感器方向旋转 → 按 16 对齐补边 → 塞进 `MediaCodec` 的 ByteBuffer 输入。
-  - 全程没有「把一帧塞进另一个比例画布」的动作，所以画面不会被拉宽或压扁；
-  - 旧的 GL(OES) 方案要把 640x480 画到 320x240/240x320 画布，在这台设备的相机上实测会把画面拉变形，已废弃；
-  - 旋转 90/270 时编码宽高互换（320x240 请求 → 实际编码 240x320），客户端按 3:4 窗口显示。
-- **关闭降噪 / 锐化**：`NOISE_REDUCTION_MODE_OFF` + `EDGE_MODE_OFF`，机型不支持时自动回退默认参数。
-- **编码**：H.264 Baseline 风格的 AVC，15fps，I 帧间隔 1 秒，码率 500K/1M。
-- **WakeLock**：`PARTIAL_WAKE_LOCK`，连接时获取、断开释放（服务端熄屏也能持续推流）。
-- **前台服务**：常驻通知，`stopWithTask=false`，退出任务列表也继续监听。
-- **断线**：客户端 socket 一断，写线程抛异常 → 关编码器/摄像头 → 释放 WakeLock → 回到 accept 循环。
-
-## 七、客户端实现要点
-
-- 连接：`createRfcommSocketToServiceRecord`，12 秒超时；SDP 异常时退回反射 `createRfcommSocket(1)`。
-- 解码：MediaCodec 直接渲染到 `SurfaceView`，`setVideoScalingMode(SCALE_TO_FIT)` 等比缩放；
-  输入队列满时丢帧并转入等 IDR。
-- 队列只有 6 帧，超了直接清空，保证画面永远追最新数据（流畅度优先）。
-- 控件 `AspectSurfaceView` 按视频宽高比测量（240x320 视频 → 窗口 3:4），多余区域黑边居中，
-  不再调用 `setFixedSize` 固定 Surface 缓冲。
-
-## 八、带宽与丢帧
-
-经典蓝牙 SPP 的实际吞吐在手机上通常只有 **1 Mbps 上下**（受芯片与对端影响）。
-所以：
-
-- 推荐 500 / 300 / 200 Kbps；1 Mbps 在部分机型上会频繁丢帧（画面会「跳」，但不会花屏），100 Kbps 适合链路很差时保证不卡。
-- 服务端发送队列满了就清空积压，并只从下一个 IDR 开始发；客户端靠 seq 检测断链后同样从 IDR 恢复。
-- 帧率固定 15fps，320x240 档位在弱链路下明显更流畅。
-
-## 九、保活建议（Android 7.1 及以上）
-
-1. 设置页点「忽略电池优化」。
-2. 国产 ROM 再到「自启动 / 后台管理」里给 MyBtCamS 开白名单。
-3. 服务端是前台服务，正常不会被立即回收；被杀了下次客户端连不上时，需要服务端自己重新启动（或用 root 看门狗拉起，属于额外需求，可再加）。
-
-## 十、可改的地方
-
-- SPP UUID：`common/.../BtCamProtocol.java` 里的 `SPP_UUID`（两个 APP 共用，改一处即可）。
-- 帧率：`StreamEngine.FRAME_RATE`（默认 15）。
-- 支持新分辨率：服务端的 `handleRequest` 白名单 + 客户端单选按钮。
+未实机验证项：双设备蓝牙扫描 / 免配对直连、切换角色后服务与连接的清理时序、
+后台拉起界面（部分 ROM 需 root 兜底）、熄屏后台推流。
+建议验证顺序：两台都装合并版 → 分别选好角色 → 服务端点可被发现 → 客户端扫描拿到 MAC →
+连接出画面 → 在服务端把角色切成客户端 → 确认监听服务停止、通知消失 → 再切回服务端重新点「启动监听」。
