@@ -1,5 +1,6 @@
 package com.myapp.mqtt.base;
 
+import android.app.ActionBar;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ComponentName;
@@ -78,6 +79,11 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     private Button btnFontUp, btnFontDown, btnCopy, btnClear, tabQuick, tabHist;
     private TextView tvInfo, tvResult, tvMonitor;
     private CheckBox cbWrap;
+    private CheckBox cbKeepText;
+    private Button btnStart;
+    private Button btnEnd;
+    private Button btnEmp;
+    private final Runnable saveDraft = this::saveDraftNow;
     private HorizontalScrollView hsvOut;
     private ScrollView svOut;
     private LinearLayout llCmdpad;
@@ -96,6 +102,8 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     private int fontSize = 12;
     private boolean renderScheduled;
 
+    private final java.util.ArrayList<String> pendingEcho = new java.util.ArrayList<>();
+
     private String[] histArr;
     private int histIdx = -1;
     private String histDraft = "";
@@ -107,6 +115,20 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm:ss", Locale.US);
 
     private static WeakReference<MainActivity> curRef;
+
+    /** 把 App 图标放到 ActionBar 的 logo 位（标题左边），不再占用内容区 */
+    private void setupActionBarLogo() {
+        try {
+            ActionBar ab = getActionBar();
+            if (ab == null) return;
+            ab.setDisplayUseLogoEnabled(true);
+            ab.setDisplayShowHomeEnabled(true);
+            // 图标资源在 app 模块，common 里没有 mipmap，运行时按包名取
+            int logo = getResources().getIdentifier("ic_launcher", "mipmap", getPackageName());
+            if (logo != 0) ab.setLogo(logo);
+        } catch (Exception ignore) {
+        }
+    }
 
     /** 给控制广播用：把界面全部收掉（没有界面时什么也不做） */
     public static void closeAll() {
@@ -135,6 +157,7 @@ public class MainActivity extends Activity implements MqttCore.Listener {
         debugMode = P.debug(this);
         curRef = new WeakReference<>(this);
         setContentView(R.layout.main);
+        setupActionBarLogo();
 
         tvServer = findViewById(R.id.tv_server);
         etMsg = findViewById(R.id.et_msg);
@@ -160,6 +183,27 @@ public class MainActivity extends Activity implements MqttCore.Listener {
             }
         }
         cbWrap = findViewById(R.id.cb_wrap);
+        cbKeepText = findViewById(R.id.checkBox_keeptext);
+        btnStart = findViewById(R.id.btn_start);
+        btnEnd = findViewById(R.id.btn_end);
+        btnEmp = findViewById(R.id.btn_emp);
+        cbKeepText.setChecked(P.keepText(this));
+        if (P.keepText(this)) {
+            String draft = P.draftText(this);
+            if (!draft.isEmpty()) {
+                etMsg.setText(draft);
+                etMsg.setSelection(draft.length());
+            }
+        }
+        // 勾了 keeptext 时，输入内容实时（节流 400ms）记到 prefs，进程被杀也能恢复
+        etMsg.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                ui.removeCallbacks(saveDraft);
+                ui.postDelayed(saveDraft, 400);
+            }
+        });
         hsvOut = findViewById(R.id.hsv_out);
         svOut = findViewById(R.id.sv_out);
         svOut.setOnTouchListener((v, e) -> {
@@ -267,6 +311,29 @@ public class MainActivity extends Activity implements MqttCore.Listener {
         btnFontDown.setOnClickListener(v -> {
             fontSize = Math.max(FONT_MIN, fontSize - FONT_STEP);
             applyFont();
+        });
+        // 光标控制：< 移到开头，> 移到末尾
+        btnStart.setOnClickListener(v -> {
+            etMsg.requestFocusFromTouch();
+            etMsg.setSelection(0);
+        });
+        btnEnd.setOnClickListener(v -> {
+            etMsg.requestFocusFromTouch();
+            etMsg.setSelection(etMsg.getText().length());
+        });
+        // 清空输入框（连带把记住的草稿一起清掉）
+        btnEmp.setOnClickListener(v -> {
+            etMsg.setText("");
+            P.setDraftText(this, "");
+        });
+        cbKeepText.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton b, boolean checked) {
+                P.setKeepText(MainActivity.this, checked);
+                // 勾上时立刻存一份当前文本；取消勾选就把记住的草稿清掉
+                if (checked) P.setDraftText(MainActivity.this, etMsg.getText().toString());
+                else P.setDraftText(MainActivity.this, "");
+            }
         });
         cbWrap.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
@@ -407,6 +474,8 @@ public class MainActivity extends Activity implements MqttCore.Listener {
 
     @Override
     protected void onPause() {
+        ui.removeCallbacks(saveDraft);
+        saveDraftNow();
         super.onPause();
         MqttCore.get().removeListener(this);
         ui.removeCallbacks(ticker);
@@ -423,6 +492,19 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     }
 
     // ---------------- 发送 ----------------
+
+    /** 发送后：勾了 keeptext 就留着原文，否则清空 */
+    private void clearOrKeep() {
+        if (P.keepText(this)) {
+            etMsg.setSelection(etMsg.getText().length());
+        } else {
+            etMsg.setText("");
+        }
+    }
+
+    private void saveDraftNow() {
+        if (P.keepText(this)) P.setDraftText(this, etMsg.getText().toString());
+    }
 
     private void onSend(boolean collapse) {
         String topic = P.pubTopic(this).trim();
@@ -443,7 +525,7 @@ public class MainActivity extends Activity implements MqttCore.Listener {
             P.addHist(this, out);
             histArr = null;
             histIdx = -1;
-            etMsg.setText("");
+            clearOrKeep();
             collapseCmdPad();
             pendingUpPath = "";
             if (P.rootUp(this) && !local.isEmpty()) {
@@ -464,11 +546,12 @@ public class MainActivity extends Activity implements MqttCore.Listener {
         if (out.startsWith("mqttdown:")) out = "mqttdown " + out.substring(9).trim();
         boolean ok = MqttCore.get().publish(topic, out, P.qos(this));
         append((ok ? "→ " : "✗ ") + topic + "  " + oneLine(out));
+        if (ok && !debugMode) echoSent(msg.trim());
         // 只要提交过就进历史（和 MyBleClient 一样，发没发出去都记），这样 ▲ 第一条永远是刚发的那条
         P.addHist(this, msg.trim());
         histArr = null;
         histIdx = -1;
-        etMsg.setText("");
+        clearOrKeep();
         refresh();
         if (collapse) collapseCmdPad();
     }
@@ -479,6 +562,20 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     private void append(String line) {
         if (!debugMode) return;
         plain.append('[').append(hm.format(new Date())).append("] ").append(line).append('\n');
+        trimAndRender();
+    }
+
+    /** 发送那一刻就把命令打进日志：时间戳 + `$ 命令`，不等结果回来 */
+    private void echoSent(String cmd) {
+        pendingEcho.add(cmd);
+        while (pendingEcho.size() > 24) pendingEcho.remove(0);
+        appendPlain("──── " + hm.format(new Date()) + " ────");
+        appendPlain("$ " + cmd);
+    }
+
+    /** 在日志里压一个空行（appendPlain 会吃掉纯空白，所以直接改 plain） */
+    private void appendBlankLine() {
+        plain.append('\n');
         trimAndRender();
     }
 
@@ -834,18 +931,23 @@ public class MainActivity extends Activity implements MqttCore.Listener {
                 }
                 append("← " + topic + "  " + oneLine(p));
                 String out = o.optString("output", "");
-                if (!out.isEmpty()) {
+                String echo = o.optString("cmd", "");
+                // 这条命令是本端发的、界面上已经回显过 → 结果里不再重复命令
+                boolean alreadyEchoed = !echo.isEmpty() && pendingEcho.remove(echo);
+                if (!out.isEmpty() || !alreadyEchoed) {
                     if (debugMode) {
                         // 纯命令发的没有 id，就不显示 id 段
                         String idPart = (o.has("id") && !o.isNull("id") && o.opt("id") != null)
                                 ? " id=" + o.opt("id") : "";
                         append("── 执行结果" + idPart + "  code=" + o.optInt("code", 0)
                                 + "  " + o.optInt("ms", 0) + "ms ──");
-                        append(out);
+                        if (!out.isEmpty()) append(out);
                     } else {
-                        // 不勾 Debug：输出前加一行时间标记，然后只显示命令输出
-                        appendPlain("──── " + hm.format(new Date()) + " ────");
-                        appendPlain(out);
+                        // 不勾 Debug：命令已经在发送时打过，这里空一行后接输出
+                        // 不是本端发的命令（别的控制端），才补一行 $ 命令
+                        appendBlankLine();
+                        if (!alreadyEchoed && !echo.isEmpty()) appendPlain("$ " + echo);
+                        if (!out.isEmpty()) appendPlain(out);
                     }
                 }
             } catch (Exception ignore) {

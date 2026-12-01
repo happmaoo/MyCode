@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,7 +24,8 @@ public class SettingsActivity extends Activity {
     private static final int MENU_SAVE = 1001;
 
     private EditText sHost, sPort, sUser, sPass, sKeepalive, sQos, sTimeout, sClientId, sPub, sQuick, sStartup, sOutLimit, sEditor;
-    private CheckBox cWake, cBattopt;
+    private CheckBox cWakeConn, cWakeExec, cBattopt;
+    private LinearLayout sBoxWake;
     private CheckBox sTls, sDebug, sLogFile, sBoot, sAuto, cRootup;
     private RadioGroup sRole;
     private TextView sInfo, sRoleHint, sSubInfo, sLogPath;
@@ -50,7 +52,9 @@ public class SettingsActivity extends Activity {
         sStartup = findViewById(R.id.s_startup);
         sOutLimit = findViewById(R.id.s_outlimit);
         sEditor = findViewById(R.id.s_editor);
-        cWake = findViewById(R.id.c_wake);
+        sBoxWake = findViewById(R.id.s_box_wake);
+        cWakeConn = findViewById(R.id.c_wake_conn);
+        cWakeExec = findViewById(R.id.c_wake_exec);
         cRootup = findViewById(R.id.c_rootup);
         cBattopt = findViewById(R.id.c_battopt);
         sTls = findViewById(R.id.s_tls);
@@ -128,7 +132,8 @@ public class SettingsActivity extends Activity {
         sOutLimit.setText(String.valueOf(P.outputLimit(this)));
         String ep = P.editorPkg(this), ec = P.editorCls(this);
         sEditor.setText((ep.isEmpty() && ec.isEmpty()) ? "" : ep + "/" + ec);
-        cWake.setChecked(P.wakeLock(this));
+        cWakeConn.setChecked(P.wakeLockConn(this));
+        cWakeExec.setChecked(P.wakeLockExec(this));
         cRootup.setChecked(P.rootUp(this));
         boolean ign = false;
         try {
@@ -173,6 +178,8 @@ public class SettingsActivity extends Activity {
         boolean exec = P.isExecutor(this);
         sBoxQuick.setVisibility(exec ? View.GONE : View.VISIBLE);
         sBoxExec.setVisibility(exec ? View.VISIBLE : View.GONE);
+        // 连接期锁两端都要（控制端也要防止 CPU 睡下去漏收结果）；命令期锁只对执行端有意义
+        cWakeExec.setVisibility(exec ? View.VISIBLE : View.GONE);
         sRoleHint.setText(exec
                 ? "Executor：订阅指令主题，收到什么就执行什么，结果发回结果主题"
                 : "Control：发命令、收结果；Quick 快捷指令在这里改");
@@ -263,7 +270,8 @@ public class SettingsActivity extends Activity {
         P.setPubTopic(this, pub);
         P.setQuickCmdsRaw(this, sQuick.getText().toString());
         String spec = sEditor.getText().toString().trim();
-        P.setWakeLock(this, cWake.isChecked());
+        P.setWakeLockConn(this, cWakeConn.isChecked());
+        P.setWakeLockExec(this, cWakeExec.isChecked());
         int slash = spec.indexOf('/');
         if (slash < 0) P.setEditor(this, spec, "");
         else P.setEditor(this, spec.substring(0, slash), spec.substring(slash + 1));

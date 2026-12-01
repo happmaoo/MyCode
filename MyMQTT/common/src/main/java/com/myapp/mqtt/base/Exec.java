@@ -58,7 +58,7 @@ public final class Exec {
         final String runCmd = cmd;
         CMD.execute(() -> {
             // 有命令就先抓一个 partial wakelock：锁屏/后台时 CPU 不休眠，保证能执行完并把结果发出去
-            PowerManager.WakeLock wl = P.wakeLock(ctx) ? acquireWake(ctx) : null;
+            PowerManager.WakeLock wl = P.wakeLockExec(ctx) ? acquireWake(ctx) : null;
             try {
                 runOne(core, ctx, runCmd);
             } finally {

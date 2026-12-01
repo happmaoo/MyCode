@@ -345,12 +345,27 @@
 
         <!-- ================= 开关 ================= -->
 
-        <CheckBox
-            android:id="@+id/c_wake"
+        <!-- 只有执行端需要这两项：控制端不会因为 CPU 休眠而漏执行命令 -->
+        <LinearLayout
+            android:id="@+id/s_box_wake"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
-            android:text="连接期间保持 wakelock（防止锁屏/Doze 时 CPU 挂起、心跳发不出去而掉线；断开自动释放）" />
+            android:orientation="vertical">
+
+            <CheckBox
+                android:id="@+id/c_wake_conn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="12dp"
+                android:text="连接期间保持 wakelock（防止锁屏/Doze 时 CPU 挂起、心跳发不出去而掉线；断开自动释放）" />
+
+            <CheckBox
+                android:id="@+id/c_wake_exec"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="执行命令期间保持 wakelock（执行端：保证命令跑完、结果发出去之后再让 CPU 休眠）" />
+        </LinearLayout>
 
         <CheckBox
             android:id="@+id/c_battopt"

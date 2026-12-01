@@ -27,7 +27,6 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:singleLine="true"
-            android:text=""
             android:textColor="#333333"
             android:textSize="13sp" />
 
@@ -83,6 +82,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:minWidth="0dp"
             android:text="A-" />
 
@@ -91,6 +91,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:minWidth="0dp"
             android:text="A+" />
 
@@ -112,6 +113,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:minWidth="0dp"
             android:text="CLEAR" />
 
@@ -141,9 +143,7 @@
                 android:background="#F7F7F7"
                 android:fontFamily="monospace"
                 android:padding="4dp"
-                android:text=""
                 android:textColor="#000000"
-                android:bufferType="editable"
                 android:textIsSelectable="true"
                 android:textSize="12sp" />
         </com.myapp.mqtt.base.LogScrollView>
@@ -197,7 +197,7 @@
     </LinearLayout>
 
     <RelativeLayout
-        android:id="@+id/ll_cmdrow"
+        android:id="@+id/ll_cmdrow2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="4dp">
@@ -206,31 +206,30 @@
             android:id="@+id/et_msg"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="45dp"
-            android:background="#F5F5F5"
+            android:layout_alignParentStart="true"
+            android:layout_toStartOf="@id/ll_hist_btns"
             android:fontFamily="monospace"
             android:gravity="top"
             android:hint="bash command"
             android:inputType="textMultiLine|textNoSuggestions"
-            android:minLines="3"
+            android:minLines="1"
             android:textColor="#000000"
             android:textColorHint="#888888"
             android:textSize="13sp" />
 
         <LinearLayout
-            android:layout_width="44dp"
+            android:id="@+id/ll_hist_btns"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignBottom="@id/et_msg"
             android:layout_alignParentEnd="true"
-            android:layout_alignTop="@id/et_msg"
-            android:orientation="vertical">
+            android:layout_centerVertical="true"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btn_hist_up"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_arrow_btn"
+                android:layout_width="36dp"
+                android:layout_height="30dp"
+                android:background="#dddddd"
                 android:includeFontPadding="false"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
@@ -242,10 +241,10 @@
 
             <Button
                 android:id="@+id/btn_hist_down"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_arrow_btn_bottom"
+                android:layout_width="36dp"
+                android:layout_height="30dp"
+                android:layout_marginStart="4dp"
+                android:background="#dddddd"
                 android:includeFontPadding="false"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
@@ -257,36 +256,101 @@
         </LinearLayout>
     </RelativeLayout>
 
-    <LinearLayout
+    <RelativeLayout
+        android:id="@+id/ll_btnrow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end|center_vertical"
-        android:orientation="horizontal"
-        android:paddingTop="4dp">
+        android:paddingTop="6dp"
+        android:paddingBottom="3dp">
 
-        <Button
-            android:id="@+id/btn_quick"
+        <!-- 输入框右侧：⌄CMD + SEND 并排，靠右对齐 -->
+        <LinearLayout
+            android:id="@+id/ll_cmd_btns"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:minWidth="64dp"
-            android:minHeight="0dp"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:text="⌄CMD"
-            android:textSize="13sp" />
+            android:layout_height="35dp"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginStart="0dp"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btn_send"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginEnd="40dp"
-            android:minWidth="84dp"
-            android:minHeight="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="SEND"
-            android:textSize="13sp" />
-    </LinearLayout>
+            <Button
+                android:id="@+id/btn_start"
+                android:layout_width="25dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="0dp"
+                android:background="#dddddd"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="&lt;"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_end"
+                android:layout_width="25dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="10dp"
+                android:background="#dddddd"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text=">"
+                android:textSize="12sp" />
+
+
+            <Button
+                android:id="@+id/btn_emp"
+                android:layout_width="25dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="20dp"
+                android:background="#dddddd"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="x"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/checkBox_keeptext"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="40dp"
+                android:layout_weight="1"
+                android:text="keep" />
+
+            <Button
+                android:id="@+id/btn_quick"
+                android:layout_width="62dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="15dp"
+                android:background="#dddddd"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="⌄CMD"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_send"
+                android:layout_width="74dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="15dp"
+                android:background="#dddddd"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="SEND"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </RelativeLayout>
 
 </LinearLayout>

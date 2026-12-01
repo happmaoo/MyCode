@@ -87,7 +87,7 @@ public class MqttService extends Service implements MqttCore.Listener {
 
     @Override
     public void onState(String text, boolean connected) {
-        holdConnWake(connected && P.wakeLock(this));   // 连着就一直持锁，断了立刻放
+        holdConnWake(connected && P.wakeLockConn(this));   // 连着就一直持锁，断了立刻放
         if (connected && !loggedConn && P.isExecutor(this)) {
             loggedConn = true;
             sendBattery(true);

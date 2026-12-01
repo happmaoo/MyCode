@@ -392,11 +392,40 @@ public final class P {
     }
 
 
-    /** 执行端：命令执行期间是否持 wakelock（默认开） */
-    public static boolean wakeLock(Context c) {
-        return sp(c).getBoolean("wakelock", true);
+    /** 连接期间是否持 wakelock（防掉线）；默认沿用旧键 wakelock 的值 */
+    public static boolean wakeLockConn(Context c) {
+        return sp(c).getBoolean("wakelock_conn", sp(c).getBoolean("wakelock", true));
     }
-    public static void setWakeLock(Context c, boolean v) {
-        sp(c).edit().putBoolean("wakelock", v).apply();
+
+    public static void setWakeLockConn(Context c, boolean v) {
+        sp(c).edit().putBoolean("wakelock_conn", v).apply();
+    }
+
+    /** 执行命令期间是否持 wakelock（保证命令跑完、结果发出去）；默认沿用旧键 wakelock 的值 */
+    public static boolean wakeLockExec(Context c) {
+        return sp(c).getBoolean("wakelock_exec", sp(c).getBoolean("wakelock", true));
+    }
+
+    public static void setWakeLockExec(Context c, boolean v) {
+        sp(c).edit().putBoolean("wakelock_exec", v).apply();
+    }
+
+    /** 发送后是否保留输入框文本（勾了才保留，并且记住文本，下次打开还原） */
+    public static boolean keepText(Context c) {
+        return sp(c).getBoolean("keep_text", false);
+    }
+
+    public static void setKeepText(Context c, boolean v) {
+        sp(c).edit().putBoolean("keep_text", v).apply();
+    }
+
+    /** 输入框草稿（仅在 keep_text 为 true 时记录） */
+    public static String draftText(Context c) {
+        String s = sp(c).getString("draft_text", "");
+        return s == null ? "" : s;
+    }
+
+    public static void setDraftText(Context c, String v) {
+        sp(c).edit().putString("draft_text", v == null ? "" : v).apply();
     }
 }

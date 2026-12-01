@@ -73,6 +73,8 @@ public final class MqttCore {
     private volatile boolean connecting;
     private volatile boolean retryPending;
     private volatile String lastState = "未连接";
+    /** 本次掉线是否已经报过一次（防 watchdog 每 3 秒重复刷「断线」） */
+    private volatile boolean lostNotified;
     private volatile int retryCount;
     private volatile int qos = 0;
     private volatile Context appCtx;
@@ -216,6 +218,7 @@ public final class MqttCore {
                     failQuietly(c);
                     return;
                 }
+                lostNotified = false;          // 连上了，下次再掉线要重新报一次
                 state("已连接 " + host + ":" + port, true);
                 log("[已连接] " + host + ":" + port + (tls ? " (TLS)" : ""));
                 subscribeAll(app);
@@ -356,14 +359,21 @@ public final class MqttCore {
 
     /** 连接丢了：状态改回未连接，并按设置自动重连 */
     private void markLost(String why) {
-        boolean wasConn = lastState.startsWith("已连接");
-        if (!wasConn && retryPending) return;
+        final Context app = appCtx;
+        if (lostNotified) {
+            // 已经报过这次掉线了（watchdog 每 3 秒巡检一次，别每轮都刷日志/改状态）
+            // 只需要保证重连还在跑
+            if (app != null && wantConnected && !retryPending && !connecting && P.autoReconnect(app)) {
+                scheduleRetry(app, why);
+            }
+            return;
+        }
+        lostNotified = true;
         lastState = "已断开：" + why;
         for (final Listener l : listeners) {
             main.post(() -> l.onState(lastState, false));
         }
         log("[断线] " + why);
-        final Context app = appCtx;
         if (app == null) return;
         if (!P.autoReconnect(app)) {
             state("已断开（未开启自动重连）", false);
