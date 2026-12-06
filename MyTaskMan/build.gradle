@@ -1,0 +1,5 @@
+def buildNow = System.currentTimeMillis()
+ext.appVersionCode = (int) (buildNow / 1000L)
+ext.appVersionName = '1.0.' + new Date(buildNow).format('yyyyMMdd-HHmmss', TimeZone.getTimeZone('Asia/Shanghai'))
+
+tasks.register('clean', Delete) { delete rootProject.layout.buildDirectory }

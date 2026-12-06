@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/refresh"
+        android:icon="@drawable/ic_refresh" />
+    <item
+        android:id="@+id/action_select_all"
+        android:title="@string/select_all" />
+    <item
+        android:id="@+id/action_deselect_all"
+        android:title="@string/deselect_all" />
+    <item
+        android:id="@+id/action_kill"
+        android:title="@string/kill_selected" />
+    <item
+        android:id="@+id/action_settings"
+        android:title="@string/settings" />
+</menu>

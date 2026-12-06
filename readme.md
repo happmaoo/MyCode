@@ -56,6 +56,9 @@ createInsecureRfcommSocketToServiceRecord
 红米Note4x和lineageOS自带的收音机不好用，自己写的代码，需要root，我的机子是 lineageOS 15.1 安卓8.1版本，可能其他高版本不能使用请自己测试。  
 [MyFM](MyFM/app/release)
 
+## MyTaskMan 任务管理器
+[MyTaskMan](MyTaskMan/)
+
 
 ## MyDeskNote 超小的桌面便签APP
 功能简单，可以设置字体大小，可以很小，不占用桌面空间。  

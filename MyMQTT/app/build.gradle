@@ -10,8 +10,8 @@ android {
         applicationId "com.myapp.mymqtt"
         minSdk 21
         targetSdk 30
-        versionCode 77
-        versionName "3.56"
+        versionCode 78
+        versionName "3.57"
     }
 
     compileOptions {

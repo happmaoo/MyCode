@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 过滤框 + 刷新按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="#FFFFFFFF"
+        android:gravity="center_vertical">
+
+        <EditText
+            android:id="@+id/searchBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="过滤：名称/PID/包名，/ 表示或(如 ssh/frpc)"
+            android:textSize="14sp"
+            android:singleLine="true"
+            android:padding="10dp"
+            android:background="#FFFFFFFF"
+            android:drawableLeft="@drawable/ic_search"
+            android:drawablePadding="8dp" />
+
+        <ImageButton
+            android:id="@+id/btnRefresh"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_refresh"
+            android:background="#FFFFFFFF"
+            android:contentDescription="刷新进程" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="#FFF5F5F5"
+        android:paddingLeft="6dp"
+        android:paddingRight="6dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/countView"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="12sp"
+            android:textColor="#FF757575"
+            android:text="" />
+
+        <CheckBox
+            android:id="@+id/cbShowSystem"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="显示系统进程"
+            android:textSize="12sp"
+            android:textColor="#FF616161"
+            android:checked="true" />
+
+        <TextView
+            android:id="@+id/btnKillSelected"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingLeft="10dp"
+            android:paddingRight="2dp"
+            android:text="结束"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="#FFD32F2F"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
+
+    <!-- 列头：点击排序 -->
+    <LinearLayout
+        android:id="@+id/headerRow"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
+        android:background="#FFE8EAF6"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/headName"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="7"
+            android:gravity="center_vertical"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FF3F51B5"
+            android:text="名称" />
+
+        <TextView
+            android:id="@+id/headCpu"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FF3F51B5"
+            android:text="CPU" />
+
+        <TextView
+            android:id="@+id/headMem"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FF3F51B5"
+            android:text="内存" />
+
+        <TextView
+            android:id="@+id/headPid"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FF3F51B5"
+            android:text="PID" />
+
+        <View
+            android:layout_width="44dp"
+            android:layout_height="match_parent" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/listView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="#FFE0E0E0"
+            android:dividerHeight="1dp"
+            android:scrollbarStyle="insideInset"
+            android:fastScrollEnabled="false" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true" />
+    </FrameLayout>
+</LinearLayout>

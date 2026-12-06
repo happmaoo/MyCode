@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyTaskMan</string>
+    <string name="kill_selected">结束选中进程</string>
+    <string name="refresh">刷新</string>
+    <string name="settings">设置</string>
+    <string name="select_all">全选</string>
+    <string name="deselect_all">取消全选</string>
+    <string name="sort_by">排序方式</string>
+    <string name="show_system">显示系统进程</string>
+    <string name="root_status">Root 状态</string>
+</resources>

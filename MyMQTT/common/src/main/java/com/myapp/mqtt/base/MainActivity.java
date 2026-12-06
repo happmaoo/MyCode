@@ -82,7 +82,6 @@ public class MainActivity extends Activity implements MqttCore.Listener {
     private CheckBox cbKeepText;
     private Button btnStart;
     private Button btnEnd;
-    private Button btnEmp;
     private final Runnable saveDraft = this::saveDraftNow;
     private HorizontalScrollView hsvOut;
     private ScrollView svOut;
@@ -186,7 +185,6 @@ public class MainActivity extends Activity implements MqttCore.Listener {
         cbKeepText = findViewById(R.id.checkBox_keeptext);
         btnStart = findViewById(R.id.btn_start);
         btnEnd = findViewById(R.id.btn_end);
-        btnEmp = findViewById(R.id.btn_emp);
         cbKeepText.setChecked(P.keepText(this));
         if (P.keepText(this)) {
             String draft = P.draftText(this);
@@ -321,10 +319,19 @@ public class MainActivity extends Activity implements MqttCore.Listener {
             etMsg.requestFocusFromTouch();
             etMsg.setSelection(etMsg.getText().length());
         });
-        // 清空输入框（连带把记住的草稿一起清掉）
-        btnEmp.setOnClickListener(v -> {
-            etMsg.setText("");
-            P.setDraftText(this, "");
+        // 双击输入框 = 清空内容（连带把记住的草稿一起清掉）
+        final android.view.GestureDetector gdInput = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override
+                    public boolean onDoubleTap(MotionEvent e) {
+                        etMsg.setText("");
+                        P.setDraftText(MainActivity.this, "");
+                        return true;
+                    }
+                });
+        etMsg.setOnTouchListener((v, e) -> {
+            gdInput.onTouchEvent(e);   // 不消费事件，交给 EditText 自己处理选字/滚屏
+            return false;
         });
         cbKeepText.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override

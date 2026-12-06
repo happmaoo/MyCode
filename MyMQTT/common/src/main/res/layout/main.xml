@@ -302,19 +302,7 @@
                 android:textSize="12sp" />
 
 
-            <Button
-                android:id="@+id/btn_emp"
-                android:layout_width="25dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center_vertical"
-                android:layout_marginStart="20dp"
-                android:background="#dddddd"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:paddingLeft="0dp"
-                android:paddingRight="0dp"
-                android:text="x"
-                android:textSize="12sp" />
+
 
             <CheckBox
                 android:id="@+id/checkBox_keeptext"

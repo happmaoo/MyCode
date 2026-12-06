@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.myapp.mytaskman'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.myapp.mytaskman"
+        minSdk 25          // 安卓 7.1 (API 25)
+        targetSdk 25
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../signing/release.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { disable 'ExpiredTargetSdkVersion', 'OldTargetApi' }
+}
+
+dependencies {
+    implementation 'com.github.topjohnwu.libsu:core:6.0.0'
+}

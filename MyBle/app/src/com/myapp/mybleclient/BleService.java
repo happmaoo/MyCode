@@ -153,8 +153,21 @@ public class BleService extends Service {
     // 已结束 tid 集合：重连后服务端仍在泵送的旧传输残帧会被误当新传输从头 NACK。
     // 单值 rvDoneTid 会被后续命令回包覆盖，故用集合保留最近若干个已结束 tid。
     final java.util.LinkedHashSet<Integer> rvDoneTids = new java.util.LinkedHashSet<Integer>();
+    String rvDoneTidAddr = null;   // 集合所属设备地址：BLE 随机地址轮换后服务端 tid 从 1 重来，必须换集合
+    /** 按地址隔离：换地址则清空旧集合（服务端对新地址 tid 重新计数，旧 tid 集合会误吞 nonce）。
+     *  同地址重连则保留（服务端 tid 按地址单调递增，旧 tid 残帧仍需吞）。 */
+    void ensureDoneTidAddr() {
+        String a = (curDevice != null) ? curDevice.getAddress() : null;
+        if (a == null) return;                 // 断链回调里 curDevice 已空：不动集合，保留旧地址标记
+        if (!a.equals(rvDoneTidAddr)) {
+            rvDoneTids.clear();
+            rvDoneTid = -1;
+            rvDoneTidAddr = a;
+        }
+    }
     void markDoneTid(int tid) {
         if (tid < 0) return;
+        ensureDoneTidAddr();
         rvDoneTid = tid;
         rvDoneTids.add(tid);
         while (rvDoneTids.size() > 32) {
@@ -162,7 +175,10 @@ public class BleService extends Service {
             it.next(); it.remove();
         }
     }
-    boolean isDoneTid(int tid) { return tid == rvDoneTid || rvDoneTids.contains(tid); }
+    boolean isDoneTid(int tid) {
+        ensureDoneTidAddr();
+        return tid == rvDoneTid || rvDoneTids.contains(tid);
+    }
     String serverVer = "";      // 服务端下发的版本号（连接后由 blegatt-ver: 帧填充，状态栏展示）
     // App 版本号直接读取 APK 自身的 versionName（构建时由脚本注入编译时刻）。
     // 这样“界面显示的版本”与“安卓 APP 属性里的版本”永远一致，且为编译时固定值（不再是运行时当前时间）。

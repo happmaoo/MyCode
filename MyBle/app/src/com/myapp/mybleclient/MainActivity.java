@@ -233,6 +233,24 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
+        // 双击 cmd 输入框清空内容：只观察触摸、不消费，单击定位光标/弹键盘照常
+        etCmd.setOnTouchListener(new View.OnTouchListener() {
+            final android.view.GestureDetector gd = new android.view.GestureDetector(
+                    MainActivity.this, new android.view.GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                @Override public boolean onDoubleTap(android.view.MotionEvent e) {
+                    if (etCmd.getText().length() > 0) {
+                        etCmd.setText("");
+                        toast("Command cleared");
+                    }
+                    return true;
+                }
+            });
+            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                gd.onTouchEvent(e);   // 仅观察以识别双击，返回 false 让 EditText 正常处理点击
+                return false;
+            }
+        });
         tabQuick.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { setTab("quick"); }
         });

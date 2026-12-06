@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.SystemClock;
+import android.view.View;
+import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -36,6 +38,9 @@ public class TransferService extends Service {
 
     private volatile String latestLine = "";
     private volatile String latestTransfer = "";
+    /** 当前文件进度 0~100；progressShown 为 true 时才在通知里画进度条。 */
+    private volatile int latestPercent = 0;
+    private volatile boolean progressShown = false;
     private volatile long lastNotifyAt = 0L;
     /** 是否正在传输（发或收）。 */
     private volatile boolean transferActive;
@@ -60,19 +65,29 @@ public class TransferService extends Service {
 
         @Override
         public void onProgress(int percent, String label) {
-            if (percent > 0) {
-                // label = 「发送/接收 文件名 百分比 速度」，通知栏副标题直接带文件名
+            // label = 「发送/接收 文件名 百分比 速度」；空闲时传的是 "就绪"
+            // 传输刚开始时百分比可能还是 0（大文件头 100ms 内不到 1%），
+            // 所以用 label 前缀判断「仍在传输」，不能只看 percent > 0，
+            // 否则进度条会被误判成传输结束而提前撤掉。
+            String lab = label == null ? "" : label;
+            boolean transferLabel = lab.startsWith("发送 ") || lab.startsWith("接收 ");
+
+            if (percent > 0 || transferLabel) {
                 boolean first = !transferActive;   // 本轮第一次进度：一定刷新，确保及时临时启用前台服务
                 transferActive = true;
                 hadTransfer = true;
-                latestTransfer = label;
+                latestTransfer = stripDir(lab);    // 去掉「发送/接收」前缀，标题已经说明方向
+                latestPercent = Math.max(0, percent);
+                progressShown = percent > 0;       // 0% 时先画转圈，等有百分比再换确定进度
                 long now = SystemClock.elapsedRealtime();
                 if (first || percent == 100 || now - lastNotifyAt >= NOTIFY_MIN_INTERVAL_MS) {
                     lastNotifyAt = now;
-                    updateNotification(Bus.status(), label);
+                    updateNotification(Bus.status(), latestTransfer);
                 }
             } else {
                 latestTransfer = "";
+                latestPercent = 0;
+                progressShown = false;
                 transferActive = false;
                 if (Prefs.isForegroundService(TransferService.this)) {
                     updateNotification(Bus.status(), latestLine);
@@ -89,6 +104,13 @@ public class TransferService extends Service {
     private String subtitle() {
         String t = latestTransfer;
         return t == null || t.isEmpty() ? latestLine : t;
+    }
+
+    /** 去掉进度文本开头的「发送 」「接收 」，方向看标题就够了。 */
+    private static String stripDir(String lab) {
+        if (lab.startsWith("发送 ")) return lab.substring(3);
+        if (lab.startsWith("接收 ")) return lab.substring(3);
+        return lab;
     }
 
     /**
@@ -249,15 +271,49 @@ public class TransferService extends Service {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, flags);
-        return new NotificationCompat.Builder(this, App.CHANNEL_ID)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, App.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title == null ? getString(R.string.app_name) : title)
                 .setContentText(text == null ? "" : text)
                 .setContentIntent(pi)
                 .setOngoing(ongoing)
                 .setOnlyAlertOnce(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
+                // PRIORITY_LOW 会让系统把通知文字淡化成灰色，改成 DEFAULT 才是正常黑字
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+
+        // 传输中的进度条：已知百分比就画确定进度，刚开始还没算出百分比就画转圈
+        if (progressShown) {
+            b.setProgress(100, latestPercent, false);
+        } else if (transferActive) {
+            b.setProgress(0, 0, true);
+        } else {
+            b.setProgress(0, 0, false);
+        }
+
+        // 系统模板的副文本固定是 13sp 次要色，改不了字号和颜色；
+        // 这里用自定义布局：副文本单独一行、17sp、黑色。
+        b.setCustomContentView(buildCustomViews(title, text));
+        b.setCustomBigContentView(buildCustomViews(title, text));
+        return b.build();
+    }
+
+    /** 自绘通知内容：标题 15sp 粗体、副文本 17sp 独占一行，进度条按传输状态显示。 */
+    private RemoteViews buildCustomViews(String title, String text) {
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_custom);
+        rv.setTextViewText(R.id.notif_title,
+                title == null ? getString(R.string.app_name) : title);
+        rv.setTextViewText(R.id.notif_text, text == null ? "" : text);
+
+        if (progressShown) {
+            rv.setViewVisibility(R.id.notif_progress, View.VISIBLE);
+            rv.setProgressBar(R.id.notif_progress, 100, latestPercent, false);
+        } else if (transferActive) {
+            rv.setViewVisibility(R.id.notif_progress, View.VISIBLE);
+            rv.setProgressBar(R.id.notif_progress, 100, 0, false);
+        } else {
+            rv.setViewVisibility(R.id.notif_progress, View.GONE);
+        }
+        return rv;
     }
 
     /**
